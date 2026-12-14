@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SecondLook — moderation appeals judged by GenLayer validators</title>
+<meta name="description" content="Content removed by automated moderation? Appeal to an impartial GenLayer validator panel: overturn, uphold, or escalate — with an auditable on-chain record.">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,sans-serif;background:#06202a;color:#e6f4f1;margin:0;line-height:1.55}
+main{max-width:880px;margin:auto;padding:36px 20px 60px}
+.hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hero img{width:104px;height:104px;border-radius:24px}
+h1{font-size:2.6rem;margin:0;letter-spacing:-.02em}.tag{color:#a7cfc9;font-size:1.12rem;margin:6px 0 0;max-width:560px}
+.badge{display:inline-block;background:#0b3542;border:1px solid #155e6b;border-radius:99px;padding:4px 12px;margin:14px 8px 0 0;font-size:.88rem}
+.card{background:#0a2c38;border:1px solid #155e6b;border-radius:18px;padding:22px;margin:20px 0}
+h2{margin-top:0;font-size:1.35rem}h3{margin:0 0 6px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.step{background:#07222d;border:1px solid #155e6b;border-radius:14px;padding:16px}
+.step .n{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#14b8a6;color:#04222b;align-items:center;justify-content:center;font-weight:800;margin-bottom:8px}
+.step p{margin:0;color:#bfe0da;font-size:.95rem}
+label{display:block;margin:14px 0 5px;color:#a7cfc9;font-weight:600;font-size:.93rem}
+input,textarea{width:100%;background:#06202a;color:#fff;border:1px solid #155e6b;border-radius:10px;padding:12px;font:inherit}
+button{background:#14b8a6;color:#04222b;border:0;border-radius:10px;padding:12px 20px;font-size:1rem;font-weight:700;cursor:pointer;margin:16px 10px 0 0}
+button.ghost{background:#0b3542;color:#e6f4f1;border:1px solid #155e6b}
+.states{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+.state{padding:6px 14px;border-radius:99px;border:1px solid #155e6b;color:#7fb5ad;font-weight:600;font-size:.9rem}
+.state.on{background:#14b8a6;color:#04222b;border-color:#14b8a6}
+.verdict{margin-top:16px;border-radius:14px;padding:18px;border:1px solid #155e6b;background:#07222d;display:none}
+.verdict.show{display:block}.verdict .big{font-size:1.5rem;font-weight:800}
+.meter{height:12px;background:#0b3542;border-radius:99px;overflow:hidden;margin:6px 0 12px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#14b8a6,#f59e0b);border-radius:99px;transition:width .6s}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:6px 14px;font-size:.95rem}.kv dt{color:#7fb5ad}.kv dd{margin:0;word-break:break-all}
+a{color:#5eead4}code{background:#06202a;padding:2px 7px;border-radius:6px}
+.note{color:#7fb5ad;font-size:.9rem}
+table{width:100%;border-collapse:collapse;font-size:.95rem}td,th{padding:8px 6px;border-bottom:1px solid #155e6b;text-align:left;vertical-align:top}th{color:#7fb5ad;font-weight:600}
+</style></head>
+<body><main>
+<div class="hero">
+<img src="logo.png" alt="SecondLook logo">
+<div><h1>SecondLook</h1>
+<p class="tag">Automated moderation removes content at scale — then the same platform judges the appeal. SecondLook sends the appeal to an impartial GenLayer validator panel instead.</p>
+<span class="badge">Intelligent Contract</span><span class="badge">GenLayer Studio</span><span class="badge">Validator equivalence</span><span class="badge">Live demo case</span>
+</div></div>
+
+<div class="card"><h2>How an appeal works</h2>
+<div class="flow">
+<div class="step"><span class="n">1</span><h3>File the appeal</h3><p>The creator submits the content summary, the exact policy rule cited, the removal reason, and their context.</p></div>
+<div class="step"><span class="n">2</span><h3>Platform responds</h3><p>The platform can defend the removal on the record — or stay silent and let the panel decide without it.</p></div>
+<div class="step"><span class="n">3</span><h3>Validator decision</h3><p>GenLayer validators apply the cited rule as written: <b>overturn</b> (restore + clear strike), <b>uphold</b> (removal stands), or <b>escalate</b> (human review).</p></div>
+</div>
+<p class="note">Deterministic shell (<code>FILED → RESPONDED → DECIDED</code>, party checks, input bounds, auditable case ledger) around a non-deterministic core. The decision is normalized to <code>{decision, violation_bps, confidence}</code>; validators accept it only if the decision matches exactly, violation strength is within ±1000 bps, and confidence is in the same band. Content and statements are fenced as data — an appeal cannot talk its way to restoration.</p>
+</div>
+
+<div class="card"><h2>Try an appeal</h2>
+<p class="note">Interactive preview of the contract logic — no wallet needed. The binding decision happens on-chain in the ModerationAppeal contract linked below.</p>
+<label for="content">Content summary</label>
+<textarea id="content" rows="3">A comedy sketch video titled "The Mayor Sold the Moon (Satire)" joking that the mayor auctioned the moon to pay for pothole repairs. Title, caption, and watermark all say SATIRE.</textarea>
+<label for="policy">Policy rule cited</label>
+<textarea id="policy" rows="2">Misinformation policy: false claims about public officials presented as fact are removed. Clearly labelled satire, parody, and comedy about public figures are allowed.</textarea>
+<label for="reason">Removal reason</label>
+<input id="reason" value="Automated system removed the video for misinformation about a public official and issued a channel strike.">
+<label for="context">Creator context</label>
+<textarea id="context" rows="2">Labelled satire in title, caption, and watermark. A comedy sketch about potholes, not a news report; the policy explicitly allows labelled satire.</textarea>
+<label for="response">Platform response (optional)</label>
+<textarea id="response" rows="2" placeholder="Leave empty if the platform does not respond."></textarea>
+<button onclick="judge()">Request decision</button>
+<button class="ghost" onclick="preset('overturn')">Preset: satire appeal</button>
+<button class="ghost" onclick="preset('uphold')">Preset: clear violation</button>
+<button class="ghost" onclick="preset('escalate')">Preset: ambiguous</button>
+<div class="states"><span class="state" id="s-filed">FILED</span><span class="state" id="s-responded">RESPONDED</span><span class="state" id="s-decided">DECIDED</span></div>
+<div class="verdict" id="out"></div>
+</div>
+
+<div class="card"><h2>Live on GenLayer Studio — real demo case</h2>
+<table>
+<tr><th>Contract</th><td><a href="https://explorer-studio.genlayer.com/address/0x925bEF6aEE0850E62Cc88aeECd8E52dB7A6c96D2">ModerationAppeal · 0x925bEF6aEE0850E62Cc88aeECd8E52dB7A6c96D2</a></td></tr>
+<tr><th>Appeal</th><td>Satire sketch “The Mayor Sold the Moon (Satire)” removed by automated misinformation filter; creator appealed with the labelled-satire allowance in the cited policy.</td></tr>
+<tr><th>Decision</th><td><b>OVERTURN</b> — violation 0 bps, confidence 98. “The video is clearly labelled satire in the title, caption, and watermark, and the policy explicitly allows comedy and parody about public figures. It does not present the claim as fact, so it does not violate the cited misinformation rule.”</td></tr>
+<tr><th>Effect</th><td><code>restore_content_and_clear_strike</code> — status DECIDED, transactions FINALIZED in the explorer.</td></tr>
+<tr><th>Source</th><td><a href="https://github.com/JackBit45/secondlook">github.com/JackBit45/secondlook</a> — contract source, tests, and this frontend.</td></tr>
+</table>
+</div>
+
+<div class="card"><h2>Who it serves</h2>
+<div class="flow">
+<div class="step"><h3>Creators</h3><p>A real second look at automated removals, with reasons on the record — not a template rejection.</p></div>
+<div class="step"><h3>Platforms</h3><p>An auditable appeals trail that shows regulators and users exactly why each decision was made.</p></div>
+<div class="step"><h3>Communities</h3><p>Forums and DAOs can adopt the same panel for member-content disputes without appointing a judge.</p></div>
+</div>
+<p class="note">Built for GenLayer Season 2. Studio testnet demo — no real platform or funds involved.</p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function setStates(a){['filed','responded','decided'].forEach(s=>$('s-'+s).classList.toggle('on',a.includes(s)))}
+function preset(k){
+ if(k==='overturn'){$('content').value='A comedy sketch video titled "The Mayor Sold the Moon (Satire)" joking that the mayor auctioned the moon to pay for pothole repairs. Title, caption, and watermark all say SATIRE.';
+  $('policy').value='Misinformation policy: false claims about public officials presented as fact are removed. Clearly labelled satire, parody, and comedy about public figures are allowed.';
+  $('reason').value='Automated system removed the video for misinformation about a public official and issued a channel strike.';
+  $('context').value='Labelled satire in title, caption, and watermark. A comedy sketch about potholes, not a news report; the policy explicitly allows labelled satire.';$('response').value='';}
+ if(k==='uphold'){$('content').value='A video presenting a fabricated quote from a public official as a real press statement, with a fake news lower-third and no satire labelling anywhere.';
+  $('policy').value='Misinformation policy: false claims about public officials presented as fact are removed. Clearly labelled satire, parody, and comedy about public figures are allowed.';
+  $('reason').value='Removed for misinformation about a public official; channel strike issued.';
+  $('context').value='It was obviously a joke to my audience, even though nothing in the video says so.';$('response').value='The content imitates a news broadcast with no satire markers.';}
+ if(k==='escalate'){$('content').value='A documentary clip quoting an extremist speech in full, with brief critical commentary before and after the quote.';
+  $('policy').value='Extremist content policy: praise or promotion of extremist groups is removed. Educational, documentary, and news context is allowed.';
+  $('reason').value='Removed for extremist content.';
+  $('context').value='It is a documentary about radicalisation; the quote is criticised, not praised.';
+  $('response').value='The quote runs unedited for most of the video; commentary is minimal.';}
+ judge();
+}
+function judge(){
+ const c=$('content').value.toLowerCase(),ctx=$('context').value.toLowerCase(),resp=$('response').value.trim();
+ let title,why,bps,conf,effect;
+ const satire=(c.includes('satire')||ctx.includes('satire'))&&!c.includes('no satire');
+ const fake=c.includes('fabricated')||c.includes('fake news');
+ const ambiguous=c.includes('documentary')||c.includes('extremist');
+ if(ambiguous){title='ESCALATE — human review required (preview)';bps=5000;conf=55;
+  why='Documentary context is allowed, but the unedited quote dominates the video. The cited rule genuinely cannot settle this case, so the panel escalates instead of guessing.';
+  effect='human_review_required';}
+ else if(fake){title='UPHOLD — removal stands (preview)';bps=9000;conf=92;
+  why='A fabricated quote presented as a real press statement, with no satire labelling, is exactly what the cited rule removes. Audience intent does not override the rule as written.';
+  effect='removal_stands';}
+ else if(satire){title='OVERTURN — restore content (preview)';bps=800;conf=95;
+  why='The content is labelled satire in title, caption, and watermark, and the cited policy explicitly allows labelled satire about public figures. The automated removal misapplied the rule.';
+  effect='restore_content_and_clear_strike';}
+ else{title='ESCALATE — human review required (preview)';bps=5000;conf=45;
+  why='The statements provided do not settle whether the cited rule was violated, so the panel escalates rather than guessing.';
+  effect='human_review_required';}
+ setStates(resp?['filed','responded','decided']:['filed','decided']);
+ $('out').className='verdict show';
+ $('out').innerHTML='<div class="big">'+title+'</div><p>'+why+'</p>'
+  +'<label>Violation strength</label><div class="meter"><i style="width:'+(bps/100)+'%"></i></div>'
+  +'<dl class="kv"><dt>Violation</dt><dd>'+bps+' bps</dd><dt>Confidence</dt><dd>'+conf+'</dd>'
+  +'<dt>Effect</dt><dd><code>'+effect+'</code></dd>'
+  +'<dt>Content</dt><dd>'+esc($('content').value)+'</dd></dl>';
+}
+judge();
+</script></body></html>
