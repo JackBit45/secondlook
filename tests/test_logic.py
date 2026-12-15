@@ -38,3 +38,22 @@ assert effect("uphold") == "removal_stands"
 assert effect("escalate") == "human_review_required"
 
 print("all tests passed")
+
+# --- platform binding (steward fix): only bound platform may respond ---
+wanted2 = {"_norm_addr", "_can_respond"}
+nodes2 = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in wanted2]
+exec(compile(ast.Module(body=nodes2, type_ignores=[]), "auth", "exec"), ns)
+norm_addr, can_respond = ns["_norm_addr"], ns["_can_respond"]
+PLAT = "0x2820D49142CCbBf28C69EB92697E149f2CDd1deF"
+CREATOR = "0x0F9a9daf5BCe0E0159a2e30679E59436D441BdeD"
+STRANGER = "0x000000000000000000000000000000000000dEaD"
+rec = {"creator": CREATOR, "platform": norm_addr(PLAT), "status": "FILED"}
+assert can_respond(rec, PLAT)            # bound platform, any case
+assert can_respond(rec, PLAT.lower())
+assert not can_respond(rec, STRANGER)    # stranger cannot block platform
+assert not can_respond(rec, CREATOR)     # creator cannot answer as platform
+try:
+    norm_addr("0x123"); raise SystemExit("bad address accepted")
+except AssertionError:
+    pass
+print("platform-binding tests passed")

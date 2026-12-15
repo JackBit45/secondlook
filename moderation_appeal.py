@@ -8,7 +8,12 @@ rejection; platforms get no auditable record of why an appeal won or lost.
 
 Design:
 - Deterministic shell: case state machine FILED -> RESPONDED -> DECIDED
-  (or FILED -> DECIDED when the platform does not respond), party checks,
+  (or FILED -> DECIDED when the platform does not respond), party checks.
+  A platform authenticates by registering from its own address
+  (register_platform); every case is bound at filing to a registered
+  platform address, and platform_respond requires exactly that sender —
+  a stranger (or the creator) cannot answer as the platform and block
+  the real platform's response.
   input bounds, and a transparent outcome ledger. Every case stores the
   policy rule cited, the removal reason, the creator's context, and the
   platform response, so the decision is auditable end to end.
@@ -85,6 +90,18 @@ def _equivalent(leader: dict, mine: dict) -> bool:
     )
 
 
+def _norm_addr(address) -> str:
+    a = str(address).strip().lower()
+    assert len(a) == 42 and a.startswith("0x") and all(
+        c in "0123456789abcdef" for c in a[2:]), "bad address"
+    return a
+
+
+def _can_respond(rec: dict, sender) -> bool:
+    """Only the platform address bound to the case may respond."""
+    return _norm_addr(sender) == _norm_addr(rec.get("platform", ""))
+
+
 def _outcome_effect(decision: str) -> str:
     """What the platform must do after the decision."""
     return {
@@ -96,6 +113,7 @@ def _outcome_effect(decision: str) -> str:
 
 class ModerationAppeal(gl.Contract):
     cases: TreeMap[u256, str]  # case_id -> JSON record
+    platforms: TreeMap[str, str]  # normalized address -> platform name
     next_id: u256
 
     def __init__(self):
@@ -103,14 +121,29 @@ class ModerationAppeal(gl.Contract):
 
     # ---------- deterministic shell ----------
     @gl.public.write
+    def register_platform(self, name: str) -> str:
+        # Self-registration from the platform's own address is the
+        # authentication: only the key holder can bind this address.
+        assert 0 < len(name) <= 200, "name length"
+        addr = _norm_addr(gl.message.sender_address)
+        self.platforms[addr] = name
+        return addr
+
+    @gl.public.write
     def file_appeal(self, content_summary: str, policy_rule: str,
-                    removal_reason: str, creator_context: str) -> u256:
+                    removal_reason: str, creator_context: str,
+                    platform_address: str) -> u256:
         for text in (content_summary, policy_rule, removal_reason, creator_context):
             assert 0 < len(text) <= MAX_TEXT, "text length"
+        platform = _norm_addr(platform_address)
+        assert self.platforms.get(platform, "") != "", "platform not registered"
+        assert platform != _norm_addr(gl.message.sender_address), \
+            "creator cannot be the platform"
         case_id = self.next_id
         self.next_id = case_id + u256(1)
         self.cases[case_id] = json.dumps({
             "creator": str(gl.message.sender_address),
+            "platform": platform,
             "content_summary": content_summary,
             "policy_rule": policy_rule,
             "removal_reason": removal_reason,
@@ -126,8 +159,8 @@ class ModerationAppeal(gl.Contract):
     def platform_respond(self, case_id: u256, response: str) -> None:
         rec = self._load(case_id)
         assert rec["status"] == "FILED", "case not open for response"
-        assert str(gl.message.sender_address) != rec["creator"], \
-            "creator cannot respond as platform"
+        assert _can_respond(rec, gl.message.sender_address), \
+            "only the bound platform address can respond"
         assert 0 < len(response) <= MAX_TEXT, "response length"
         rec["platform_response"] = response
         rec["status"] = "RESPONDED"
@@ -181,6 +214,10 @@ Respond with ONLY a JSON object:
     @gl.public.view
     def get_case(self, case_id: u256) -> str:
         return self.cases.get(case_id, "")
+
+    @gl.public.view
+    def get_platform(self, address: str) -> str:
+        return self.platforms.get(_norm_addr(address), "")
 
     @gl.public.view
     def case_count(self) -> u256:
